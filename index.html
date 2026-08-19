@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Limu and Amos are Gay — StoneWard Save Editor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg:        #06080c;
+    --panel:     rgba(12,16,24,.85);
+    --surface:   rgba(18,24,38,.9);
+    --border:    rgba(79,195,247,.12);
+    --accent:    #4fc3f7;
+    --accent2:   #ffd54f;
+    --accent3:   #ce93d8;
+    --danger:    #ef5350;
+    --success:   #66bb6a;
+    --muted:     #546e7a;
+    --text:      #e0e8f0;
+    --text-dim:  #6b8299;
+    --mono:      'Share Tech Mono', monospace;
+    --sans:      'Rajdhani', sans-serif;
+    --glow:      0 0 20px rgba(79,195,247,.25), 0 0 60px rgba(79,195,247,.08);
+    --glow-accent: 0 0 12px rgba(79,195,247,.4);
+    --glow-gold:   0 0 12px rgba(255,213,79,.4);
+    --glow-green:  0 0 12px rgba(102,187,106,.4);
+    --glow-pink:   0 0 12px rgba(206,147,216,.4);
+    --glass-bg:    rgba(12,16,24,.6);
+    --glass-blur:  blur(16px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(79,195,247,.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(206,147,216,.04) 0%, transparent 50%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    min-height: 100vh;
+  }
+
+  /* ── Password Screen ── */
+  #passwordScreen {
+    position: fixed; inset: 0;
+    background: #060810;
+    background-image:
+      linear-gradient(rgba(6,8,16,.65), rgba(6,8,16,.85)),
+      url('https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4502710/36459da0bac1e27b324661b978919c6bf9675fbf/capsule_616x353.jpg?t=1786868537');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    overflow: hidden;
+  }
+  #passwordScreen::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(79,195,247,.02) 2px, rgba(79,195,247,.02) 4px);
+    pointer-events: none;
+    animation: scanlines 6s linear infinite;
+  }
+  @keyframes scanlines {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(4px); }
+  }
+  #passwordScreen::after {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,195,247,.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: ring-pulse 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes ring-pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: .5; }
+    50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  }
+  .pw-glow {
+    font-size: 12px;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: pw-entrance .8s ease forwards, pulse-glow 3s ease-in-out infinite 1s;
+    animation-delay: 0.3s, 1.1s;
+  }
+  @keyframes pw-entrance {
+    from { opacity: 0; transform: translateY(20px); filter: blur(8px); }
+    to { opacity: .6; transform: translateY(0); filter: blur(0); }
+  }
+  @keyframes pulse-glow {
+    0%,100% { opacity: .4; text-shadow: none; }
+    50% { opacity: .8; text-shadow: 0 0 20px rgba(79,195,247,.5); }
+  }
+  .pw-title {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-transform: uppercase;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(79,195,247,.3), 0 0 80px rgba(79,195,247,.1);
+    opacity: 0;
+    animation: pw-entrance .9s ease forwards, title-glitch 8s ease-in-out infinite 1.5s;
+    animation-delay: 0.5s, 2s;
+    position: relative;
+  }
+  @keyframes pw-entrance {
+    from { opacity: 0; transform: translateY(20px) scale(.95); filter: blur(8px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  @keyframes title-glitch {
+    0%, 92%, 100% { text-shadow: 0 0 40px rgba(79,195,247,.3), 0 0 80px rgba(79,195,247,.1); transform: none; }
+    93% { text-shadow: -3px 0 rgba(239,83,80,.4), 3px 0 rgba(79,195,247,.4); transform: skewX(-1deg); }
+    94% { text-shadow: 3px 0 rgba(239,83,80,.4), -3px 0 rgba(79,195,247,.4); transform: skewX(1deg); }
+    95% { text-shadow: -2px 0 rgba(239,83,80,.3), 2px 0 rgba(206,147,216,.3); transform: skewX(-.5deg); }
+    96% { text-shadow: 0 0 40px rgba(79,195,247,.3); transform: none; }
+  }
+  .pw-subtitle {
+    font-size: 14px;
+    letter-spacing: 6px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 10px;
+    margin-bottom: 50px;
+    opacity: 0;
+    animation: pw-entrance .8s ease forwards;
+    animation-delay: 0.7s;
+  }
+  .pw-box {
+    background: rgba(10,14,30,.6);
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    border: 1px solid rgba(79,195,247,.12);
+    border-radius: 14px;
+    padding: 40px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    min-width: 380px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: pw-box-entrance 1s cubic-bezier(.16,1,.3,1) forwards;
+    animation-delay: 0.9s;
+  }
+  @keyframes pw-box-entrance {
+    from { opacity: 0; transform: translateY(30px) scale(.96); filter: blur(6px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  .pw-box::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 15px;
+    background: conic-gradient(from 0deg, rgba(79,195,247,.15), transparent 30%, transparent 70%, rgba(206,147,216,.1));
+    z-index: -1;
+    pointer-events: none;
+    animation: border-spin 8s linear infinite;
+  }
+  @keyframes border-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .pw-box::after {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 30%, rgba(79,195,247,.03) 0%, transparent 50%);
+    pointer-events: none;
+    animation: shimmer 6s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(5%, 5%); }
+  }
+  .pw-box label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    align-self: flex-start;
+  }
+  .pw-box input {
+    width: 100%;
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(79,195,247,.15);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 18px;
+    padding: 14px 18px;
+    border-radius: 8px;
+    outline: none;
+    letter-spacing: 8px;
+    text-align: center;
+    transition: border-color .3s, box-shadow .3s, background .3s;
+  }
+  .pw-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(79,195,247,.2), inset 0 0 20px rgba(79,195,247,.05);
+    background: rgba(0,0,0,.5);
+  }
+  .pw-box input::placeholder {
+    color: rgba(255,255,255,.1);
+    letter-spacing: 12px;
+  }
+  .pw-box input.error {
+    border-color: var(--danger);
+    box-shadow: 0 0 20px rgba(239,83,80,.25);
+    animation: shake .4s cubic-bezier(.36,.07,.19,.97);
+  }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(2px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+  }
+  .pw-error {
+    font-size: 13px;
+    color: var(--danger);
+    letter-spacing: 1px;
+    min-height: 18px;
+    text-shadow: 0 0 10px rgba(239,83,80,.3);
+  }
+  .pw-btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent), #0288d1);
+    color: #060810;
+    border: none;
+    border-radius: 8px;
+    padding: 14px 44px;
+    cursor: pointer;
+    transition: all .3s cubic-bezier(.16,1,.3,1);
+    width: 100%;
+    box-shadow: 0 4px 20px rgba(79,195,247,.25);
+    position: relative;
+    overflow: hidden;
+  }
+  .pw-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent);
+    transition: left .5s;
+  }
+  .pw-btn:hover::before {
+    left: 100%;
+  }
+  .pw-btn:hover {
+    box-shadow: 0 4px 30px rgba(79,195,247,.5), 0 0 60px rgba(79,195,247,.15);
+    transform: translateY(-2px);
+  }
+  .pw-btn:active { transform: translateY(0) scale(.98); }
+
+  .pw-particles {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .pw-particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+  @keyframes float-up {
+    0% { opacity: 0; transform: translateY(100vh) scale(0); }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-10vh) scale(1.5); }
+  }
+
+  /* ── App (hidden until unlocked) ── */
+  #appShell { display: none; flex-direction: column; height: 100vh; }
+  #appShell.visible { display: flex; animation: app-entrance .8s cubic-bezier(.16,1,.3,1) forwards; }
+  @keyframes app-entrance {
+    0% { opacity: 0; transform: scale(1.05); filter: blur(10px); }
+    60% { filter: blur(0); }
+    100% { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+  #passwordScreen.pw-exit {
+    animation: pw-exit .6s cubic-bezier(.55,.06,.68,.19) forwards;
+    pointer-events: none;
+  }
+  @keyframes pw-exit {
+    0% { opacity: 1; transform: scale(1); filter: blur(0); }
+    100% { opacity: 0; transform: scale(1.1); filter: blur(12px); }
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+    position: relative;
+    animation: header-slide .6s cubic-bezier(.16,1,.3,1) forwards;
+    animation-delay: .3s;
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  @keyframes header-slide {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent3), var(--accent), transparent);
+    opacity: .5;
+    animation: header-line-glow 4s ease-in-out infinite;
+  }
+  @keyframes header-line-glow {
+    0%, 100% { opacity: .3; }
+    50% { opacity: .7; }
+  }
+  .header-titles { display: flex; flex-direction: column; gap: 2px; }
+  header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  header h2 {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .version-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: rgba(79,195,247,.08);
+    border: 1px solid rgba(79,195,247,.2);
+    padding: 3px 10px;
+    border-radius: 20px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    transition: all .2s;
+  }
+  .version-badge:hover {
+    background: rgba(79,195,247,.15);
+    box-shadow: 0 0 12px rgba(79,195,247,.2);
+  }
+  .header-actions { margin-left: auto; display: flex; gap: 10px; }
+
+  /* ── Buttons ── */
+  button {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 7px 16px;
+    transition: all .25s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    overflow: hidden;
+  }
+  button::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.15), transparent);
+    transition: left .4s;
+  }
+  button:hover::after { left: 100%; }
+  button:active { transform: scale(.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #29b6f6);
+    color: #060810;
+    box-shadow: 0 2px 12px rgba(79,195,247,.25);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 4px 24px rgba(79,195,247,.45);
+    transform: translateY(-1px);
+  }
+  .btn-secondary {
+    background: rgba(79,195,247,.06);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    background: rgba(79,195,247,.12);
+    border-color: rgba(79,195,247,.3);
+    transform: translateY(-1px);
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, var(--danger), #c62828);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(239,83,80,.2);
+  }
+  .btn-danger:hover {
+    box-shadow: 0 4px 24px rgba(239,83,80,.4);
+    transform: translateY(-1px);
+  }
+  .btn-success {
+    background: linear-gradient(135deg, var(--success), #388e3c);
+    color: #060810;
+    box-shadow: 0 2px 10px rgba(102,187,106,.2);
+  }
+  .btn-success:hover {
+    box-shadow: 0 4px 24px rgba(102,187,106,.4);
+    transform: translateY(-1px);
+  }
+  .btn-sm { padding: 5px 12px; font-size: 11px; letter-spacing: .5px; }
+
+  /* ── Layout ── */
+  .app { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 240px;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+    position: relative;
+    animation: sidebar-slide .6s cubic-bezier(.16,1,.3,1) forwards;
+    animation-delay: .4s;
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  @keyframes sidebar-slide {
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(79,195,247,.15); border-radius: 4px; }
+  .sidebar::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(79,195,247,.3), transparent 30%, transparent 70%, rgba(206,147,216,.2));
+    pointer-events: none;
+  }
+  .sidebar-section {
+    border-bottom: 1px solid rgba(79,195,247,.06);
+    padding: 10px 0;
+    animation: stagger-in .5s ease forwards;
+    opacity: 0;
+  }
+  .sidebar-section:nth-child(1) { animation-delay: .5s; }
+  .sidebar-section:nth-child(2) { animation-delay: .6s; }
+  .sidebar-section:nth-child(3) { animation-delay: .7s; }
+  .sidebar-section:nth-child(4) { animation-delay: .8s; }
+  .sidebar-section:nth-child(5) { animation-delay: .9s; }
+  @keyframes stagger-in {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .sidebar-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    padding: 6px 18px 6px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .sidebar-item {
+    padding: 10px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+    transition: all .2s cubic-bezier(.16,1,.3,1);
+    border-left: 3px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+  .sidebar-item::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(79,195,247,.06), transparent);
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .sidebar-item:hover::before { opacity: 1; }
+  .sidebar-item:hover {
+    color: var(--text);
+    border-left-color: rgba(79,195,247,.3);
+    transform: translateX(2px);
+  }
+  .sidebar-item.active {
+    background: rgba(79,195,247,.08);
+    color: var(--accent);
+    border-left-color: var(--accent);
+    box-shadow: inset 0 0 20px rgba(79,195,247,.05);
+  }
+  .sidebar-item.active::before { opacity: 1; }
+  .sidebar-item.active .icon {
+    filter: drop-shadow(0 0 6px rgba(79,195,247,.5));
+    animation: icon-pulse 2s ease-in-out infinite;
+  }
+  @keyframes icon-pulse {
+    0%, 100% { filter: drop-shadow(0 0 4px rgba(79,195,247,.3)); }
+    50% { filter: drop-shadow(0 0 10px rgba(79,195,247,.6)); }
+  }
+  .sidebar-item .icon { font-size: 20px; transition: filter .2s, transform .2s; }
+  .sidebar-item:hover .icon { transform: scale(1.1); }
+
+  /* ── Main Content ── */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+    background:
+      linear-gradient(rgba(0,0,0,.9), rgba(0,0,0,.9)),
+      url('https://assets-prd.ignimgs.com/2026/07/02/stonewards-1783035817362.jpg?crop=1%3A1%2Csmart&format=jpg&auto=webp&quality=80');
+    background-size: cover;
+    background-position: 30% 85%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    scroll-behavior: smooth;
+  }
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: rgba(79,195,247,.2); border-radius: 6px; }
+  .main::-webkit-scrollbar-thumb:hover { background: rgba(79,195,247,.35); }
+
+  /* ── Section Heading ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .section-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--accent), rgba(79,195,247,.6));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    white-space: nowrap;
+    filter: drop-shadow(0 0 8px rgba(79,195,247,.3));
+  }
+  .section-header .rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(79,195,247,.3), transparent);
+    position: relative;
+  }
+  .section-header .rule::before {
+    content: '';
+    position: absolute;
+    left: 0; top: -1px;
+    width: 40px; height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(79,195,247,.4);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 18px;
+    transition: border-color .3s, box-shadow .3s, transform .2s;
+    overflow: hidden;
+    animation: card-enter .4s cubic-bezier(.16,1,.3,1) forwards;
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  @keyframes card-enter {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card:nth-child(1) { animation-delay: .05s; }
+  .card:nth-child(2) { animation-delay: .1s; }
+  .card:nth-child(3) { animation-delay: .15s; }
+  .card:nth-child(4) { animation-delay: .2s; }
+  .card:nth-child(5) { animation-delay: .25s; }
+  .card:nth-child(6) { animation-delay: .3s; }
+  .card:nth-child(7) { animation-delay: .35s; }
+  .card:nth-child(8) { animation-delay: .4s; }
+  .card:hover {
+    border-color: rgba(79,195,247,.2);
+    box-shadow: 0 4px 30px rgba(0,0,0,.2), 0 0 20px rgba(79,195,247,.05);
+    transform: translateY(-1px);
+  }
+  .card-header {
+    padding: 13px 20px;
+    border-bottom: 1px solid rgba(79,195,247,.08);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(90deg, rgba(255,213,79,.05), rgba(255,213,79,.01) 60%, transparent);
+    position: relative;
+    overflow: hidden;
+  }
+  .card-header::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent2), rgba(255,213,79,.2));
+    box-shadow: 0 0 10px rgba(255,213,79,.3);
+  }
+  .card-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255,213,79,.2), transparent 50%);
+  }
+  .card-header code {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(79,195,247,.08);
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .card-body { padding: 18px; }
+
+  /* ── Field Grid ── */
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field select {
+    background: rgba(0,0,0,.25);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 5px;
+    outline: none;
+    transition: all .2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(79,195,247,.15);
+  }
+
+  /* ── Inventory ── */
+  .inventory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .inv-slot {
+    background: rgba(0,0,0,.2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 90px;
+    transition: all .2s;
+  }
+  .inv-slot:hover {
+    border-color: rgba(79,195,247,.25);
+    box-shadow: 0 0 12px rgba(79,195,247,.08);
+  }
+  .inv-slot.empty {
+    opacity: .35;
+    border-style: dashed;
+  }
+  .inv-slot .slot-id {
+    font-size: 9px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 1px;
+  }
+  .inv-slot .slot-icon {
+    font-size: 24px;
+    text-align: center;
+    padding: 4px 0;
+    filter: drop-shadow(0 0 4px rgba(255,213,79,.3));
+  }
+  .inv-slot select {
+    background: rgba(0,0,0,.3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    outline: none;
+    width: 100%;
+    transition: border-color .2s;
+  }
+  .inv-slot select:focus { border-color: var(--accent); }
+
+  /* ══════════════════════════════════════════
+     ── Toggles / Unlockables ──
+  ══════════════════════════════════════════ */
+  .unlock-grid { display: flex; flex-direction: column; gap: 5px; }
+
+  .unlock-row {
+    background: linear-gradient(90deg, rgba(10,14,26,.7), rgba(6,9,18,.4));
+    border: 1px solid rgba(79,195,247,.08);
+    border-left: 3px solid rgba(79,195,247,.1);
+    border-radius: 8px;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all .22s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .unlock-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(79,195,247,.04), transparent 60%);
+    opacity: 0;
+    transition: opacity .22s;
+  }
+  .unlock-row:hover::before { opacity: 1; }
+  .unlock-row:hover {
+    border-color: rgba(79,195,247,.2);
+    border-left-color: var(--accent);
+    transform: translateX(3px);
+    box-shadow: 0 2px 20px rgba(79,195,247,.1), inset 0 0 30px rgba(79,195,247,.02);
+  }
+  /* When row is "active" (has an active toggle inside), tint the row gold */
+  .unlock-row:has(.active-toggle) {
+    border-left-color: var(--success);
+    background: linear-gradient(90deg, rgba(102,187,106,.06), rgba(6,9,18,.4));
+  }
+
+  .unlock-row .unlock-id {
+    flex: 1;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: .4px;
+  }
+
+  /* Index number badge on each row */
+  .unlock-row .row-index {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    min-width: 22px;
+    text-align: right;
+    opacity: .5;
+  }
+
+  .toggle-group { display: flex; gap: 4px; }
+
+  .toggle-btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 18px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all .22s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(79,195,247,.15);
+    background: rgba(0,0,0,.35);
+    color: var(--muted);
+  }
+  .toggle-btn::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent);
+    transition: left .45s;
+  }
+  .toggle-btn:hover::after { left: 100%; }
+  .toggle-btn:hover {
+    border-color: rgba(79,195,247,.35);
+    color: var(--text);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0,0,0,.3);
+  }
+  .toggle-btn.active-toggle {
+    background: linear-gradient(135deg, rgba(102,187,106,.3), rgba(56,142,60,.2));
+    color: #a5d6a7;
+    border-color: rgba(102,187,106,.55);
+    box-shadow: 0 0 14px rgba(102,187,106,.25), inset 0 1px 0 rgba(255,255,255,.06);
+    text-shadow: 0 0 10px rgba(102,187,106,.5);
+  }
+  .toggle-btn.active-toggle::before {
+    content: '✦ ';
+    font-size: 8px;
+    vertical-align: middle;
+  }
+
+  /* ══════════════════════════════════════════
+     ── Upgrade Rows ──
+  ══════════════════════════════════════════ */
+  .upgrade-grid { display: flex; flex-direction: column; gap: 6px; }
+
+  .upgrade-row {
+    background: linear-gradient(90deg, rgba(10,14,26,.7), rgba(6,9,18,.4));
+    border: 1px solid rgba(79,195,247,.08);
+    border-left: 3px solid rgba(79,195,247,.1);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all .22s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .upgrade-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(79,195,247,.04), transparent 60%);
+    opacity: 0;
+    transition: opacity .22s;
+  }
+  .upgrade-row:hover::before { opacity: 1; }
+  .upgrade-row:hover {
+    border-color: rgba(79,195,247,.2);
+    border-left-color: var(--accent);
+    transform: translateX(3px);
+    box-shadow: 0 2px 20px rgba(79,195,247,.1);
+  }
+
+  .upgrade-row .up-id {
+    flex: 1;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: .3px;
+  }
+
+  .upgrade-row .level-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(79,195,247,.12);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .upgrade-row .level-ctrl button {
+    padding: 6px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: var(--text-dim);
+    text-transform: none;
+    letter-spacing: 0;
+    transition: all .18s;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .upgrade-row .level-ctrl button:hover {
+    background: rgba(79,195,247,.12);
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(79,195,247,.5);
+  }
+  .upgrade-row .level-ctrl button:active { background: rgba(79,195,247,.2); }
+
+  .level-val {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: center;
+    text-shadow: 0 0 10px rgba(79,195,247,.5);
+    background: rgba(79,195,247,.06);
+    padding: 6px 4px;
+    border-left: 1px solid rgba(79,195,247,.1);
+    border-right: 1px solid rgba(79,195,247,.1);
+    transition: all .15s;
+  }
+  .level-val.bump { animation: level-bump .3s cubic-bezier(.16,1,.3,1); }
+  @keyframes level-bump {
+    0%   { transform: scale(1);    color: var(--accent); }
+    40%  { transform: scale(1.45); color: #fff; text-shadow: 0 0 20px rgba(79,195,247,1); background: rgba(79,195,247,.2); }
+    100% { transform: scale(1);    color: var(--accent); }
+  }
+
+  /* ══════════════════════════════════════════
+     ── Currency Input ──
+  ══════════════════════════════════════════ */
+  .currency-display {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(255,213,79,.15);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(255,213,79,.04);
+  }
+  .currency-display input {
+    background: transparent;
+    border: none;
+    color: var(--accent2);
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    padding: 14px 24px;
+    outline: none;
+    text-align: center;
+    width: 220px;
+    text-shadow: 0 0 16px rgba(255,213,79,.35);
+    transition: text-shadow .2s;
+  }
+  .currency-display input:focus { text-shadow: 0 0 24px rgba(255,213,79,.6); }
+
+  /* ══════════════════════════════════════════
+     ── Achievement Progress ──
+  ══════════════════════════════════════════ */
+  .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; }
+
+  .ach-row {
+    background: linear-gradient(90deg, rgba(10,14,26,.7), rgba(6,9,18,.3));
+    border: 1px solid rgba(79,195,247,.07);
+    border-left: 2px solid rgba(79,195,247,.08);
+    border-radius: 6px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all .18s;
+    position: relative;
+    overflow: hidden;
+  }
+  .ach-row::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(79,195,247,.03), transparent);
+    opacity: 0; transition: opacity .18s;
+  }
+  .ach-row:hover::before { opacity: 1; }
+  .ach-row:hover {
+    border-color: rgba(79,195,247,.18);
+    border-left-color: var(--accent);
+    transform: translateX(2px);
+  }
+  .ach-row:has(.ach-unlocked-badge.active) {
+    border-left-color: var(--success);
+    background: linear-gradient(90deg, rgba(102,187,106,.05), rgba(6,9,18,.3));
+  }
+
+  .ach-row .ach-id {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: .2px;
+    line-height: 1.4;
+  }
+
+  .ach-row input[type="number"] {
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(79,195,247,.1);
+    color: var(--accent2);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    outline: none;
+    width: 78px;
+    text-align: center;
+    transition: all .2s;
+    text-shadow: 0 0 8px rgba(255,213,79,.2);
+  }
+  .ach-row input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(79,195,247,.2);
+    text-shadow: 0 0 12px rgba(255,213,79,.4);
+  }
+
+  .ach-unlocked-badge {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    cursor: pointer;
+    border: 1px solid rgba(79,195,247,.1);
+    background: rgba(0,0,0,.3);
+    color: var(--muted);
+    text-transform: uppercase;
+    transition: all .2s;
+  }
+  .ach-unlocked-badge:hover {
+    border-color: rgba(102,187,106,.4);
+    color: var(--text-dim);
+    transform: scale(1.05);
+  }
+  .ach-unlocked-badge.active {
+    background: linear-gradient(135deg, rgba(102,187,106,.28), rgba(56,142,60,.15));
+    color: #a5d6a7;
+    border-color: rgba(102,187,106,.6);
+    box-shadow: 0 0 14px rgba(102,187,106,.25);
+    text-shadow: 0 0 8px rgba(102,187,106,.4);
+  }
+
+  /* ══════════════════════════════════════════
+     ── Quest Editor ──
+  ══════════════════════════════════════════ */
+  .quest-grid { display: flex; flex-direction: column; gap: 6px; }
+
+  .quest-row {
+    background: linear-gradient(90deg, rgba(10,14,26,.75), rgba(6,9,18,.4));
+    border: 1px solid rgba(79,195,247,.08);
+    border-left: 3px solid rgba(206,147,216,.15);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    transition: all .2s;
+    position: relative;
+  }
+  .quest-row:hover {
+    border-color: rgba(206,147,216,.2);
+    border-left-color: var(--accent3);
+    background: linear-gradient(90deg, rgba(206,147,216,.05), rgba(6,9,18,.4));
+    transform: translateX(2px);
+    box-shadow: 0 2px 16px rgba(206,147,216,.08);
+  }
+
+  .quest-row .quest-id-input {
+    flex: 2; min-width: 180px;
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(206,147,216,.12);
+    color: var(--accent3);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    outline: none;
+    transition: all .2s;
+  }
+  .quest-row .quest-id-input:focus {
+    border-color: var(--accent3);
+    box-shadow: 0 0 12px rgba(206,147,216,.2);
+  }
+  .quest-row .quest-id-input::placeholder { color: rgba(206,147,216,.25); }
+
+  .quest-status-select {
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(79,195,247,.1);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    outline: none;
+    transition: all .2s;
+  }
+  .quest-status-select:focus { border-color: var(--accent); }
+
+  .quest-prog-input {
+    width: 78px;
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(79,195,247,.1);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    outline: none;
+    text-align: center;
+    transition: all .2s;
+  }
+  .quest-prog-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(79,195,247,.2);
+  }
+
+  .quest-label {
+    font-size: 9px;
+    color: var(--accent3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    font-weight: 700;
+    opacity: .7;
+  }
+
+  /* ══════════════════════════════════════════
+     ── JSON areas ──
+  ══════════════════════════════════════════ */
+  .json-area {
+    width: 100%;
+    height: 380px;
+    background: rgba(0,0,0,.45);
+    border: 1px solid rgba(102,187,106,.1);
+    color: #a5d6a7;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 18px;
+    border-radius: 8px;
+    outline: none;
+    resize: vertical;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .json-area:focus {
+    border-color: rgba(102,187,106,.35);
+    box-shadow: 0 0 20px rgba(102,187,106,.08), inset 0 0 30px rgba(102,187,106,.02);
+  }
+
+  /* ── Tabs ── */
+  .tab-hidden { display: none !important; }
+  .tab-enter {
+    animation: tab-content-enter .4s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  @keyframes tab-content-enter {
+    from { opacity: 0; transform: translateY(12px) scale(.99); filter: blur(4px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: linear-gradient(135deg, var(--success), #2e7d32);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .3s cubic-bezier(.4,0,.2,1);
+    letter-spacing: 1px;
+    z-index: 9998;
+    transform: translateY(10px);
+    box-shadow: 0 4px 20px rgba(102,187,106,.3);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(79,195,247,.15);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(79,195,247,.3);
+  }
+
+  /* ── Selection ── */
+  ::selection {
+    background: rgba(79,195,247,.3);
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ PASSWORD SCREEN ══════════════ -->
+<div id="passwordScreen">
+  <div class="pw-particles" id="pwParticles"></div>
+  <div class="pw-glow">⚔ Restricted Access ⚔</div>
+  <div class="pw-title">Limu and Amos are Gay</div>
+  <div class="pw-subtitle">StoneWard Save Editor</div>
+  <div class="pw-box">
+    <label>Enter Password</label>
+    <input type="password" id="pwInput" placeholder="••••••••" maxlength="32"
+      onkeydown="if(event.key==='Enter') checkPassword()">
+    <div class="pw-error" id="pwError"></div>
+    <button class="pw-btn" onclick="checkPassword()">Enter</button>
+  </div>
+</div>
+
+<!-- ══════════════ APP SHELL ══════════════ -->
+<div id="appShell">
+  <header>
+    <div class="header-titles">
+      <h1>Limu and Amos are Gay</h1>
+      <h2>StoneWard Save Editor</h2>
+    </div>
+    <span class="version-badge" id="versionBadge">v0.1.0</span>
+    <div class="header-actions">
+      <button class="btn-secondary" onclick="loadDefault()">↺ Reset</button>
+      <button class="btn-primary" onclick="showExportModal()">↓ Export Save File</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Game</div>
+        <div class="sidebar-item" onclick="switchTab('currency')" id="tab-currency">
+          <span class="icon">💰</span> Currency
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Unlocks</div>
+        <div class="sidebar-item" onclick="switchTab('general-ids')" id="tab-general-ids">
+          <span class="icon">🌐</span> General
+        </div>
+        <div class="sidebar-item" onclick="switchTab('archetypes')" id="tab-archetypes">
+          <span class="icon">👤</span> Characters
+        </div>
+        <div class="sidebar-item" onclick="switchTab('pickup')" id="tab-pickup">
+          <span class="icon">📜</span> Tomes
+        </div>
+        <div class="sidebar-item" onclick="switchTab('levelup')" id="tab-levelup">
+          <span class="icon">💍</span> Rings
+        </div>
+        <div class="sidebar-item" onclick="switchTab('maps')" id="tab-maps">
+          <span class="icon">🗺️</span> Maps
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Upgrades</div>
+        <div class="sidebar-item" onclick="switchTab('general-upgrade')" id="tab-general-upgrade">
+          <span class="icon">🌐⏫</span> General Upgrade
+        </div>
+        <div class="sidebar-item" onclick="switchTab('character-upgrade')" id="tab-character-upgrade">
+          <span class="icon">👤⏫</span> Character Upgrade
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Record</div>
+        <div class="sidebar-item" onclick="switchTab('quest-achievements')" id="tab-quest-achievements">
+          <span class="icon">🏆</span> Quests & Achievements
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Tools</div>
+        <div class="sidebar-item" onclick="switchTab('json')" id="tab-json">
+          <span class="icon">{ }</span> Raw JSON
+        </div>
+        <div class="sidebar-item" onclick="switchTab('version')" id="tab-version">
+          <span class="icon">⚙</span> Version
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main -->
+    <main class="main">
+
+      <!-- CURRENCY -->
+      <section id="pane-currency" class="tab-hidden">
+        <div class="section-header"><h2>Currency</h2><div class="rule"></div></div>
+        <div class="card">
+          <div class="card-header">Gold Coins</div>
+          <div class="card-body">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:20px;padding:10px 0">
+            <div style="font-size:11px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;">💰 Gold Coin Balance</div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center">
+              <div style="display:flex;gap:6px">
+                <button class="btn-sm btn-danger" onclick="adjustCurrency(-1000)">−1000</button>
+                <button class="btn-sm btn-danger" onclick="adjustCurrency(-100)">−100</button>
+              </div>
+              <div class="currency-display">
+                <input type="number" id="metaCurrency" value="0" min="0" oninput="syncData()">
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn-sm btn-success" onclick="adjustCurrency(100)">+100</button>
+                <button class="btn-sm btn-success" onclick="adjustCurrency(1000)">+1000</button>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:1px;">edit value or use buttons</div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RINGS -->
+      <section id="pane-levelup" class="tab-hidden">
+        <div class="section-header"><h2>Rings</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAll('unlockedLevelupUpgradeIDs')">Clear All</button>
+          <button class="btn-sm btn-success" onclick="unlockAll('unlockedLevelupUpgradeIDs')">Unlock All</button>
+        </div>
+        <div class="card">
+          <div class="card-header">Upgrades</div>
+          <div class="card-body"><div class="unlock-grid" id="levelupGrid"></div></div>
+        </div>
+      </section>
+
+      <!-- TOMES -->
+      <section id="pane-pickup" class="tab-hidden">
+        <div class="section-header"><h2>Tomes</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAll('unlockedPickupUpgradeIDs')">Clear All</button>
+          <button class="btn-sm btn-success" onclick="unlockAll('unlockedPickupUpgradeIDs')">Unlock All</button>
+        </div>
+        <div class="card">
+          <div class="card-header">Upgrades</div>
+          <div class="card-body"><div class="unlock-grid" id="pickupGrid"></div></div>
+        </div>
+      </section>
+
+      <!-- CHARACTERS -->
+      <section id="pane-archetypes" class="tab-hidden">
+        <div class="section-header"><h2>Characters</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAll('unlockedArchetypeIDs')">Clear All</button>
+          <button class="btn-sm btn-success" onclick="unlockAll('unlockedArchetypeIDs')">Unlock All</button>
+        </div>
+        <div class="card">
+          <div class="card-header">Classes</div>
+          <div class="card-body"><div class="unlock-grid" id="archetypesGrid"></div></div>
+        </div>
+      </section>
+
+      <!-- GENERAL UNLOCKABLES -->
+      <section id="pane-general-ids" class="tab-hidden">
+        <div class="section-header"><h2>General</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAll('unlockedGeneralIDs')">Clear All</button>
+          <button class="btn-sm btn-success" onclick="unlockAll('unlockedGeneralIDs')">Unlock All</button>
+        </div>
+        <div class="card">
+          <div class="card-header">General Unlockables</div>
+          <div class="card-body"><div class="unlock-grid" id="generalIdsGrid"></div></div>
+        </div>
+      </section>
+
+      <!-- MAPS -->
+      <section id="pane-maps" class="tab-hidden">
+        <div class="section-header"><h2>Maps</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAll('unlockedMapIDs')">Clear All</button>
+          <button class="btn-sm btn-success" onclick="unlockAll('unlockedMapIDs')">Unlock All</button>
+        </div>
+        <div class="card">
+          <div class="card-header">Map Unlocks</div>
+          <div class="card-body"><div class="unlock-grid" id="mapsGrid"></div></div>
+        </div>
+      </section>
+
+      <!-- GENERAL UPGRADE -->
+      <section id="pane-general-upgrade" class="tab-hidden">
+        <div class="section-header"><h2>General Upgrade</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAllGeneralUpgrades()">Clear All</button>
+          <button class="btn-sm btn-success" onclick="maxAllGeneralUpgrades()">Max All</button>
+        </div>
+        <div class="card">
+          <div class="card-header">Upgrade Levels</div>
+          <div class="card-body"><div class="upgrade-grid" id="generalUpgradeGrid"></div></div>
+        </div>
+      </section>
+
+      <!-- CHARACTER UPGRADE -->
+      <section id="pane-character-upgrade" class="tab-hidden">
+        <div class="section-header"><h2>Character Upgrade</h2><div class="rule"></div>
+          <button class="btn-sm btn-danger" onclick="clearAllCharUpgrades()">Clear All</button>
+          <button class="btn-sm btn-success" onclick="maxAllCharUpgrades()">Max All</button>
+        </div>
+        <div id="charUpgradeContainer"></div>
+      </section>
+
+      <!-- QUESTS & ACHIEVEMENTS (combined) -->
+      <section id="pane-quest-achievements" class="tab-hidden">
+        <div class="section-header"><h2>Quests & Achievements</h2><div class="rule"></div>
+          <button class="btn-sm btn-success" onclick="unlockAllSynced()">Unlock All (Synced)</button>
+          <button class="btn-sm btn-danger" onclick="clearAllSynced()">Clear All</button>
+        </div>
+
+        <!-- Quest editor -->
+        <div class="card">
+          <div class="card-header">Quest Progression</div>
+          <div class="card-body">
+            <div style="font-size:12px;color:var(--text-dim);font-family:var(--mono);margin-bottom:12px">
+              Each quest has isCompleted and isClaimed (true/false).
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <button class="btn-sm btn-success" onclick="addQuestRow()">+ Add Quest</button>
+            </div>
+            <div class="quest-grid" id="questGrid"></div>
+          </div>
+        </div>
+
+        <!-- Quick-unlock buttons -->
+        <div class="card">
+          <div class="card-header">Quick-unlock known quests</div>
+          <div class="card-body">
+            <div style="display:flex;flex-wrap:wrap;gap:8px" id="knownQuestBtns"></div>
+          </div>
+        </div>
+
+        <!-- Achievement progress -->
+        <div class="card">
+          <div class="card-header">Achievement Progress</div>
+          <div class="card-body"><div class="ach-grid" id="achGrid"></div></div>
+        </div>
+
+        <!-- Unlocked achievements list -->
+        <div class="card">
+          <div class="card-header">Unlocked Achievements</div>
+          <div class="card-body">
+            <div id="unlockedAchList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VERSION -->
+      <section id="pane-version" class="tab-hidden">
+        <div class="section-header"><h2>Version</h2><div class="rule"></div></div>
+        <div class="card">
+          <div class="card-header">Game Version</div>
+          <div class="card-body">
+            <div style="font-family:var(--mono);font-size:24px;color:var(--accent);font-weight:700" id="versionDisplay">v0.1.5</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">Game Link</div>
+          <div class="card-body">
+            <a href="https://store.steampowered.com/app/4502710/Stonewards/" target="_blank" style="
+              display:inline-flex;align-items:center;gap:10px;
+              background:rgba(79,195,247,.06);border:1px solid rgba(79,195,247,.2);
+              border-radius:8px;padding:12px 18px;text-decoration:none;
+              color:var(--accent);font-family:var(--mono);font-size:13px;letter-spacing:.5px;
+              transition:all .2s;
+            " onmouseover="this.style.background='rgba(79,195,247,.12)';this.style.borderColor='rgba(79,195,247,.4)';this.style.boxShadow='0 0 16px rgba(79,195,247,.15)'"
+               onmouseout="this.style.background='rgba(79,195,247,.06)';this.style.borderColor='rgba(79,195,247,.2)';this.style.boxShadow='none'">
+              <span style="font-size:18px;">🎮</span>
+              Stonewards on Steam
+              <span style="font-size:11px;color:var(--text-dim);margin-left:4px;">↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">Enter Version ID</div>
+          <div class="card-body">
+            <div style="display:flex;gap:10px;align-items:center">
+              <input type="password" id="versionPassword" placeholder="••••••" maxlength="12"
+                style="flex:1;background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:14px;padding:10px 14px;border-radius:6px;outline:none;letter-spacing:4px;transition:all .2s"
+                onkeydown="if(event.key==='Enter')checkVersionPassword()">
+              <button class="btn-primary" onclick="checkVersionPassword()">Enter</button>
+            </div>
+            <div style="font-size:12px;color:var(--danger);margin-top:8px;min-height:18px;font-family:var(--mono)" id="versionError"></div>
+          </div>
+        </div>
+        <!-- Secret panel (hidden until password correct) -->
+        <div id="secretPanel" style="display:none">
+          <div class="card">
+            <div class="card-header" style="color:var(--accent3);background:rgba(206,147,216,.05)">Developer Panel</div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div class="unlock-row">
+                  <span class="unlock-id" style="color:var(--accent3)">Override Max Upgrade</span>
+                  <button class="toggle-btn" id="overrideMaxBtn" onclick="toggleOverrideMax()">OFF</button>
+                </div>
+                <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">
+                  When enabled, upgrade level caps are removed. Also adds +10 buttons to upgrades.
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Inventory (inside secret panel) -->
+          <div class="card">
+            <div class="card-header">Inventory</div>
+            <div class="card-body"><div class="inventory-grid" id="secretInventoryGrid"></div></div>
+          </div>
+          <!-- Game Info (inside secret panel) -->
+          <div class="card">
+            <div class="card-header">Game Info</div>
+            <div class="card-body">
+              <div class="field-grid">
+                <div class="field"><label>Game Version</label>
+                  <input type="text" id="secretGameVersion" value="0.1.5" readonly style="opacity:.5;cursor:not-allowed"></div>
+                <div class="field"><label>Current Map</label>
+                  <select id="currentMapID" onchange="syncData()">
+                    <option value="MAP_001">MAP_001 — Hub</option>
+                    <option value="MAP_001_NORMAL">MAP_001_NORMAL — Hub (Normal)</option>
+                    <option value="MAP_001_HARD">MAP_001_HARD — Bastion</option>
+                    <option value="MAP_002">MAP_002 — Mines &amp; Caves</option>
+                    <option value="MAP_002_NORMAL">MAP_002_NORMAL — Mines (Normal)</option>
+                    <option value="MAP_002_HARD">MAP_002_HARD — Mines (Hard)</option>
+                  </select>
+                </div>
+                <div class="field"><label>Current Difficulty</label>
+                  <select id="currentDifficulty" onchange="syncData()">
+                    <option value="0">0 — Easy</option>
+                    <option value="1">1 — Normal</option>
+                    <option value="2">2 — Hard</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- JSON -->
+      <section id="pane-json" class="tab-hidden">
+        <div class="section-header"><h2>Raw JSON</h2><div class="rule"></div></div>
+        <div class="card">
+          <div class="card-header">progression.es3</div>
+          <div class="card-body">
+            <textarea class="json-area" id="jsonArea" oninput="importFromJson('progression')"></textarea>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn-secondary" onclick="refreshJson()">↻ Refresh</button>
+              <button class="btn-primary" onclick="copyJson('progression')">⎘ Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">record.es3</div>
+          <div class="card-body">
+            <textarea class="json-area" id="jsonAreaRecord" oninput="importFromJson('record')"></textarea>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn-secondary" onclick="refreshJsonRecord()">↻ Refresh</button>
+              <button class="btn-primary" onclick="copyJson('record')">⎘ Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ══════════════ EXPORT SAVE FILE MODAL ══════════════ -->
+<div id="exportModal" style="
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(6,8,16,.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  align-items: center;
+  justify-content: center;
+">
+  <div style="
+    background: rgba(12,16,28,.97);
+    border: 1px solid rgba(79,195,247,.25);
+    border-radius: 14px;
+    padding: 36px 40px 28px;
+    max-width: 520px;
+    width: 90%;
+    box-shadow: 0 0 60px rgba(79,195,247,.12), 0 24px 60px rgba(0,0,0,.7);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    animation: modal-enter .35s cubic-bezier(.16,1,.3,1) forwards;
+  ">
+    <!-- Close button -->
+    <button onclick="hideExportModal()" style="
+      position: absolute; top: 14px; right: 16px;
+      background: transparent; border: none; color: var(--text-dim);
+      font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 4px;
+      transition: color .2s;
+    " onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text-dim)'">✕</button>
+
+    <!-- Title -->
+    <div style="font-size:11px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:6px;font-weight:700;">📁 Export Save File</div>
+    <div style="font-size:22px;font-weight:700;letter-spacing:2px;color:var(--text);text-transform:uppercase;margin-bottom:24px;border-bottom:1px solid rgba(79,195,247,.1);padding-bottom:18px;">Installation Instructions</div>
+
+    <!-- Steps -->
+    <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:28px;">
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="min-width:28px;height:28px;background:rgba(79,195,247,.12);border:1px solid rgba(79,195,247,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700;flex-shrink:0;">1</div>
+        <div style="padding-top:4px;">
+          <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:4px;">Open the Run Dialog</div>
+          <div style="font-size:13px;color:var(--text-dim);font-family:var(--mono);">Press <span style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:2px 8px;color:var(--accent2);">Win + R</span> to open the Run command.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="min-width:28px;height:28px;background:rgba(79,195,247,.12);border:1px solid rgba(79,195,247,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700;flex-shrink:0;">2</div>
+        <div style="padding-top:4px;">
+          <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:4px;">Navigate to the Save Folder</div>
+          <div style="font-size:13px;color:var(--text-dim);margin-bottom:6px;">Type the following and press Enter:</div>
+          <div style="background:rgba(0,0,0,.4);border:1px solid rgba(79,195,247,.15);border-radius:6px;padding:10px 14px 10px 14px;font-family:var(--mono);font-size:13px;color:var(--accent2);letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <span>%localappdata%low</span>
+            <button onclick="navigator.clipboard.writeText('%localappdata%low');showToast('Copied!')" style="flex-shrink:0;background:rgba(79,195,247,.1);border:1px solid rgba(79,195,247,.2);color:var(--accent);font-size:10px;padding:3px 8px;border-radius:4px;cursor:pointer;letter-spacing:.5px;">COPY</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="min-width:28px;height:28px;background:rgba(79,195,247,.12);border:1px solid rgba(79,195,247,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700;flex-shrink:0;">3</div>
+        <div style="padding-top:4px;">
+          <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:4px;">Open the Saves Directory</div>
+          <div style="font-size:13px;color:var(--text-dim);margin-bottom:6px;">Find and open this folder path:</div>
+          <div style="background:rgba(0,0,0,.4);border:1px solid rgba(79,195,247,.15);border-radius:6px;padding:10px 14px;font-family:var(--mono);font-size:12px;color:var(--accent3);letter-spacing:.3px;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <span>Banana Tiger Studio\Stonewards\Saves\Cloud</span>
+            <button onclick="navigator.clipboard.writeText('Banana Tiger Studio\\Stonewards\\Saves\\Cloud');showToast('Copied!')" style="flex-shrink:0;background:rgba(79,195,247,.1);border:1px solid rgba(79,195,247,.2);color:var(--accent);font-size:10px;padding:3px 8px;border-radius:4px;cursor:pointer;letter-spacing:.5px;">COPY</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;">
+        <div style="min-width:28px;height:28px;background:rgba(79,195,247,.12);border:1px solid rgba(79,195,247,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700;flex-shrink:0;">4</div>
+        <div style="padding-top:4px;">
+          <div style="font-size:14px;color:var(--text);font-weight:600;margin-bottom:4px;">Extract the ZIP Contents</div>
+          <div style="font-size:13px;color:var(--text-dim);">Extract the downloaded ZIP file's contents <strong style="color:var(--accent2);">directly inside</strong> that Cloud folder, replacing any existing files.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Divider -->
+    <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(79,195,247,.15),transparent);margin-bottom:22px;"></div>
+
+    <!-- Download button at bottom center -->
+    <div style="display:flex;justify-content:center;">
+      <button onclick="doExportSave()" style="
+        font-family:var(--sans);font-size:14px;font-weight:700;letter-spacing:2px;
+        text-transform:uppercase;background:linear-gradient(135deg,var(--accent),#29b6f6);
+        color:#060810;border:none;border-radius:8px;padding:14px 40px;cursor:pointer;
+        box-shadow:0 4px 24px rgba(79,195,247,.35);transition:all .25s;
+        position:relative;overflow:hidden;
+      " onmouseover="this.style.boxShadow='0 6px 32px rgba(79,195,247,.55)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='0 4px 24px rgba(79,195,247,.35)';this.style.transform='translateY(0)'">
+        ↓ &nbsp;Export Save File
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes modal-enter {
+    from { opacity: 0; transform: scale(.93) translateY(20px); filter: blur(6px); }
+    to   { opacity: 1; transform: scale(1)  translateY(0);     filter: blur(0); }
+  }
+</style>
+
+<script>
+// ═══════════════════ PARTICLES ═══════════════════
+(function initParticles() {
+  const container = document.getElementById('pwParticles');
+  if (!container) return;
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'pw-particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (4 + Math.random() * 8) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.width = p.style.height = (1 + Math.random() * 3) + 'px';
+    const colors = ['rgba(79,195,247,.6)', 'rgba(206,147,216,.4)', 'rgba(255,213,79,.3)'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.boxShadow = `0 0 ${4 + Math.random() * 8}px ${p.style.background}`;
+    container.appendChild(p);
+  }
+})();
+
+// ═══════════════════ PASSWORD ═══════════════════
+function checkPassword() {
+  const val = document.getElementById('pwInput').value;
+  const err = document.getElementById('pwError');
+  if (val === 'iamgay') {
+    const pw = document.getElementById('passwordScreen');
+    pw.classList.add('pw-exit');
+    setTimeout(() => {
+      pw.style.display = 'none';
+      document.getElementById('appShell').classList.add('visible');
+      loadDefault();
+    }, 550);
+  } else {
+    err.textContent = 'Wrong password. Try again.';
+    const inp = document.getElementById('pwInput');
+    inp.classList.add('error');
+    inp.value = '';
+    setTimeout(() => inp.classList.remove('error'), 400);
+  }
+}
+
+// ═══════════════════ Data ═══════════════════
+const ITEM_OPTIONS = [null,'PickaxeTool','HORN','SWORD_TOOL','BOW_TOOL','SHIELD_TOOL','STAFF_TOOL','BOMB_ITEM','HEALTH_POTION'];
+const ITEM_ICONS   = {null:'·','PickaxeTool':'⛏','HORN':'📯','SWORD_TOOL':'⚔','BOW_TOOL':'🏹','SHIELD_TOOL':'🛡','STAFF_TOOL':'🪄','BOMB_ITEM':'💣','HEALTH_POTION':'🧪'};
+const PLAYER_ID    = '76561199160324189';
+let save   = null;
+let record = null;
+
+function getVal()    { return save.SaveContainer.value; }
+function getPlayer() { return getVal().playersData[PLAYER_ID]; }
+function getUnlock() { return getVal().unlockableProgressData; }
+function getAchData(){ return record.AchievementData.value; }
+function getProgAchData(){ return getVal().achievementData; }
+
+function syncAchBoth() {
+  const src = record.AchievementData.value;
+  const dst = getVal().achievementData;
+  dst.achievementProgress = Object.assign({}, src.achievementProgress);
+  dst.unlockedAchievements = Array.from(src.unlockedAchievements);
+}
+
+// ═══════════════════ Tab Switching ═══════════════════
+const TABS = ['currency','general-ids','archetypes','pickup','levelup','maps','general-upgrade','character-upgrade','quest-achievements','json','version'];
+function switchTab(name) {
+  TABS.forEach(t => {
+    const pane = document.getElementById('pane-'+t);
+    const isActive = t === name;
+    pane.classList.toggle('tab-hidden', !isActive);
+    pane.classList.remove('tab-enter');
+    if (isActive) { void pane.offsetWidth; pane.classList.add('tab-enter'); }
+    document.getElementById('tab-'+t).classList.toggle('active', isActive);
+  });
+  if (name === 'json') { refreshJson(); refreshJsonRecord(); }
+  if (name === 'quest-achievements') { buildQuests(); buildAchievements(); }
+  if (name === 'general-upgrade') buildGeneralUpgrades();
+  if (name === 'character-upgrade') buildCharacterUpgrades();
+  if (name === 'version') document.getElementById('versionDisplay').textContent = 'v' + (getVal().gameVersion||'?');
+}
+
+// ═══════════════════ Sync ═══════════════════
+let overrideMax = false;
+
+function syncData() {
+  const v = getVal();
+  v.metaCurrency = parseInt(document.getElementById('metaCurrency').value)||0;
+  v.hostRunData.currentMapID = document.getElementById('currentMapID').value;
+  v.hostRunData.currentDifficulty = parseInt(document.getElementById('currentDifficulty').value);
+}
+
+function adjustCurrency(delta) {
+  const v = getVal();
+  v.metaCurrency = Math.max(0, (v.metaCurrency||0) + delta);
+  document.getElementById('metaCurrency').value = v.metaCurrency;
+}
+
+function checkVersionPassword() {
+  const val = document.getElementById('versionPassword').value;
+  const err = document.getElementById('versionError');
+  if (val === '110508') {
+    err.textContent = '';
+    err.style.color = 'var(--success)';
+    err.textContent = 'Access granted!';
+    document.getElementById('secretPanel').style.display = 'block';
+    buildSecretInventory();
+  } else {
+    err.style.color = 'var(--danger)';
+    err.textContent = 'Version ID not found.';
+    document.getElementById('versionPassword').value = '';
+  }
+}
+
+function toggleOverrideMax() {
+  overrideMax = !overrideMax;
+  const btn = document.getElementById('overrideMaxBtn');
+  btn.classList.toggle('active-toggle', overrideMax);
+  btn.textContent = overrideMax ? 'ON' : 'OFF';
+}
+
+// ═══════════════════ Inventory ═══════════════════
+function buildSecretInventory() {
+  const inv  = getPlayer().playersInventoryData;
+  const grid = document.getElementById('secretInventoryGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  inv.forEach((slot, i) => {
+    const isEmpty = !slot.itemID;
+    const div = document.createElement('div');
+    div.className = 'inv-slot' + (isEmpty ? ' empty' : '');
+    div.innerHTML = `
+      <div class="slot-id">SLOT ${i+1}</div>
+      <div class="slot-icon" id="sicon-${i}">${ITEM_ICONS[slot.itemID]||'·'}</div>
+      <select onchange="changeSecretItem(${i}, this.value)">
+        ${ITEM_OPTIONS.map(o=>`<option value="${o||''}" ${slot.itemID===o?'selected':''}>${o||'— Empty —'}</option>`).join('')}
+      </select>`;
+    grid.appendChild(div);
+  });
+}
+function changeSecretItem(index, value) {
+  const slot = getPlayer().playersInventoryData[index];
+  const itemID = value || null;
+  slot.itemID = itemID; slot.count = itemID ? 1 : 0;
+  document.getElementById('sicon-'+index).textContent = ITEM_ICONS[itemID]||'·';
+  document.getElementById('sicon-'+index).closest('.inv-slot').classList.toggle('empty', !itemID);
+}
+
+// ═══════════════════ Stats ═══════════════════
+
+// ═══════════════════ Unlock Grids ═══════════════════
+const RING_NAMES = {
+  'RANGED_DAMAGE': 'Bow Damage',
+  'DIFFICULTY_UPGRADE': 'Difficulty',
+  'PLAYER_JUMP_HEIGHT': 'Jump Height',
+  'PLAYER_KNOCKBACK_CHANCE': 'Knockback Chance',
+  'PLAYER_LIFE_STEAL': 'Health Steal',
+  'META_CURRENCY': 'Gold Coin',
+  'PROJECTILE_SPEED': 'Projectile Speed',
+  'MELEE_DAMAGE': 'Melee Damage',
+  'BOUNCING_PROJECTILE': 'Bouncing Projectiles',
+  'PLAYER_MAGIC_SPEED': 'Spellcasting Speed',
+  'PLAYER_DODGE': 'Dodge Chance',
+  'COMPANION_DAMAGE': 'Companion Damage',
+  'EXPLOSION_SPEED': 'Explosion Speed',
+  'DAMAGE_REFLECT': 'Damage Reflect',
+  'BONUS_MAX_HP_PER_KILL': 'Bonus Max Health on Kill'
+};
+
+const TOME_NAMES = {
+  'MELEE_FROZEN_CHANCE': 'Freezing Chance',
+  'MELEE_BURN_CHANCE': 'Burning Chance',
+  'MELEE_POISON_CHANCE': 'Poison Chance',
+  'PROJECTILE_BONUS': 'Projectile Bonus',
+  'RANGED_BURN_CHANCE': 'Burning Arrow Chance',
+  'RANGED_FROZEN_CHANCE': 'Freezing Arrow Chance',
+  'RANGED_POISON_CHANCE': 'Poison Arrow Chance'
+};
+
+const CHARACTER_NAMES = {
+  'ARCHER': 'Archer',
+  'ROGUE': 'Rogue',
+  'BOMBERMAN': 'Artificer',
+  'HUNTER': 'Hunter',
+  'MAGE': 'Mage',
+  'HEALER': 'Healer'
+};
+
+const GENERAL_UNLOCK_NAMES = {
+  'ADDITIONAL_SLOT': 'Additional Ring Slot',
+  'ADDITIONAL_REROLL': 'Additional Reroll Option',
+  'ADDITIONAL_SKIP': 'Additional Skip Option',
+  'ADDITIONAL_META_CURRENCY_RATE': 'Gold Coin Drop Rate',
+  'ENABLE_TOGGLER': 'Toggler'
+};
+
+const MAP_UNLOCK_NAMES = {
+  'MAP_002': 'MAP_002',
+  'MAP_001_NORMAL': 'MAP_001_NORMAL',
+  'MAP_001_HARD': 'MAP_001_HARD'
+};
+
+const GENERAL_UPGRADE_NAMES = {
+  'ADDITIONAL_SLOT': 'Ring Slot',
+  'ADDITIONAL_REROLL': 'Reroll Option',
+  'ADDITIONAL_SKIP': 'Skip Option',
+  'ADDITIONAL_META_CURRENCY_RATE': 'Gold Coin Drop Rate',
+  'ENABLE_TOGGLER': 'Toggler'
+};
+
+const CHAR_UPGRADE_NAMES = {
+  'MINER_HP': 'Max Health',
+  'MINER_STAMINA': 'Stamina',
+  'MINER_HEAVY_DIG_MULTIPLIER': 'Heavy Dig Strength',
+  'WARRIOR_HP': 'Max Health',
+  'WARRIOR_STAMINA': 'Stamina',
+  'WARRIOR_KNOCKBACK_CHANCE': 'Knockback Chance',
+  'ARCHER_HP': 'Max Health',
+  'ARCHER_STAMINA': 'Stamina',
+  'ARCHER_BOW_ATTACK_SPEED': 'Bow Attack Speed',
+  'ROGUE_HP': 'Max Health',
+  'ROGUE_STAMINA': 'Stamina',
+  'ROGUE_CRIT_CHANCE': 'Critical Rate',
+  'BOMBERMAN_HP': 'Max Health',
+  'BOMBERMAN_STAMINA': 'Stamina',
+  'BOMBERMAN_STACK_SIZE': 'Item Stack Size',
+  'HUNTER_HP': 'Max Health',
+  'HUNTER_STAMINA': 'Stamina',
+  'HUNTER_COMPANION_ATTACK': 'Companion Damage',
+  'MAGE_HP': 'Max Health',
+  'MAGE_MANA': 'Mana',
+  'MAGE_MANA_REGEN': 'Mana Regen',
+  'HEALER_HP': 'Max Health',
+  'HEALER_MANA': 'Mana',
+  'HEALER_HEALING': 'Healing Power'
+};
+
+const CHAR_ORDER = ['MINER','WARRIOR','ARCHER','ROGUE','BOMBERMAN','HUNTER','MAGE','HEALER'];
+const CHAR_DISPLAY = {
+  'MINER': 'Miner', 'WARRIOR': 'Warrior', 'ARCHER': 'Archer', 'ROGUE': 'Rogue',
+  'BOMBERMAN': 'Artificer', 'HUNTER': 'Hunter', 'MAGE': 'Mage', 'HEALER': 'Healer'
+};
+
+function getUnlockableName(id, nameMap) {
+  return (nameMap && nameMap[id]) || id;
+}
+
+function buildUnlockGrid(containerId, dataKey, nameMap) {
+  const arr  = getUnlock()[dataKey];
+  const grid = document.getElementById(containerId);
+  if (!arr || !grid) return;
+  grid.innerHTML = '';
+  arr.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'unlock-row';
+    const isActive = item.purchasable || item.acquired;
+    const name = getUnlockableName(item.unlockableID, nameMap);
+    row.innerHTML = `
+      <span class="row-index">${String(i+1).padStart(2,'0')}</span>
+      <span class="unlock-id">${name}</span>
+      <div class="toggle-group">
+        <button class="toggle-btn ${isActive?'active-toggle':''}"
+          id="btn-u-${dataKey}-${i}" onclick="toggleFlag('${dataKey}',${i})">${isActive?'Unlocked':'Locked'}</button>
+      </div>`;
+    grid.appendChild(row);
+  });
+}
+function toggleFlag(dataKey, index) {
+  const item = getUnlock()[dataKey][index];
+  const wasActive = item.purchasable || item.acquired;
+  item.purchasable = !wasActive;
+  item.acquired = !wasActive;
+  const btn = document.getElementById(`btn-u-${dataKey}-${index}`);
+  if (btn) {
+    btn.classList.toggle('active-toggle', !wasActive);
+    btn.textContent = !wasActive ? 'Unlocked' : 'Locked';
+  }
+}
+function unlockAll(dataKey) {
+  getUnlock()[dataKey].forEach((item, i) => {
+    item.purchasable = true; item.acquired = true;
+    const btn = document.getElementById(`btn-u-${dataKey}-${i}`);
+    if (btn) {
+      btn.classList.add('active-toggle');
+      btn.textContent = 'Unlocked';
+    }
+  });
+}
+function clearAll(dataKey) {
+  getUnlock()[dataKey].forEach((item, i) => {
+    item.purchasable = false; item.acquired = false;
+    const btn = document.getElementById(`btn-u-${dataKey}-${i}`);
+    if (btn) {
+      btn.classList.remove('active-toggle');
+      btn.textContent = 'Locked';
+    }
+  });
+}
+
+// ═══════════════════ General Upgrades ═══════════════════
+const GENERAL_UPGRADE_IDS = ['ADDITIONAL_SLOT','ADDITIONAL_REROLL','ADDITIONAL_SKIP','ADDITIONAL_META_CURRENCY_RATE','ENABLE_TOGGLER'];
+const GENERAL_UPGRADE_MAX = {
+  'ADDITIONAL_SLOT': 2, 'ADDITIONAL_REROLL': 10, 'ADDITIONAL_SKIP': 10,
+  'ADDITIONAL_META_CURRENCY_RATE': 20, 'ENABLE_TOGGLER': 1
+};
+
+function upgradeRowHTML(name, i, currentLevel, maxLvl) {
+  const pct = maxLvl > 0 ? Math.min(100, (currentLevel / maxLvl) * 100) : 0;
+  const barColor = pct >= 100
+    ? 'linear-gradient(90deg, var(--accent2), #ffb300)'
+    : pct > 50
+    ? 'linear-gradient(90deg, var(--accent), #29b6f6)'
+    : 'linear-gradient(90deg, rgba(79,195,247,.6), var(--accent))';
+  return `
+    <span class="up-id">${name}
+      <div style="margin-top:5px;height:3px;border-radius:2px;background:rgba(255,255,255,.05);overflow:hidden;max-width:220px;">
+        <div id="bar-${i}" style="height:100%;width:${pct}%;background:${barColor};border-radius:2px;transition:width .3s ease;box-shadow:0 0 6px rgba(79,195,247,.4);"></div>
+      </div>
+    </span>
+    <div class="level-ctrl">
+      <button onclick="changeLevel(${i},-1)">−</button>
+      <span class="level-val" id="lvl-${i}">${currentLevel}</span>
+      <button onclick="changeLevel(${i},1)">+</button>
+      ${overrideMax ? `<button onclick="changeLevel(${i},-10)" style="font-size:10px;padding:2px 8px;color:var(--danger);background:rgba(239,83,80,.1);border:1px solid rgba(239,83,80,.2);border-radius:4px;">-10</button><button onclick="changeLevel(${i},10)" style="font-size:10px;padding:2px 8px;color:var(--accent3);background:rgba(206,147,216,.1);border:1px solid rgba(206,147,216,.2);border-radius:4px;">+10</button>` : ''}
+    </div>`;
+}
+
+function buildGeneralUpgrades() {
+  const arr  = getUnlock().upgradableDatas;
+  const grid = document.getElementById('generalUpgradeGrid');
+  grid.innerHTML = '';
+  arr.forEach((item, i) => {
+    if (!GENERAL_UPGRADE_IDS.includes(item.unlockableID)) return;
+    const name = getUnlockableName(item.unlockableID, GENERAL_UPGRADE_NAMES);
+    const maxLvl = overrideMax ? 999 : (GENERAL_UPGRADE_MAX[item.unlockableID] ?? 10);
+    const row = document.createElement('div');
+    row.className = 'upgrade-row';
+    row.innerHTML = upgradeRowHTML(name, i, item.currentLevel, maxLvl);
+    grid.appendChild(row);
+  });
+}
+
+
+const CHAR_UPGRADE_MAX = {
+  'WARRIOR_KNOCKBACK_CHANCE': 5,
+  'ROGUE_CRIT_CHANCE': 5
+};
+
+function changeLevel(i, delta) {
+  const item = getUnlock().upgradableDatas[i];
+  const normalMax = CHAR_UPGRADE_MAX[item.unlockableID] ?? (GENERAL_UPGRADE_MAX[item.unlockableID] ?? 10);
+  const maxLvl = overrideMax ? 999 : normalMax;
+  item.currentLevel = Math.max(0, Math.min(maxLvl, (item.currentLevel||0) + delta));
+  item.acquired = item.currentLevel > 0;
+  const el = document.getElementById('lvl-'+i);
+  el.textContent = item.currentLevel;
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+function maxAllGeneralUpgrades() {
+  getUnlock().upgradableDatas.forEach((item, i) => {
+    if (!GENERAL_UPGRADE_IDS.includes(item.unlockableID)) return;
+    const maxLvl = overrideMax ? 999 : (GENERAL_UPGRADE_MAX[item.unlockableID] ?? 10);
+    item.currentLevel = maxLvl; item.acquired = true;
+    const el = document.getElementById('lvl-'+i);
+    if (el) {
+      el.textContent = maxLvl;
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  });
+}
+function clearAllGeneralUpgrades() {
+  getUnlock().upgradableDatas.forEach((item, i) => {
+    if (!GENERAL_UPGRADE_IDS.includes(item.unlockableID)) return;
+    item.currentLevel = 0; item.acquired = false;
+    const el = document.getElementById('lvl-'+i);
+    if (el) {
+      el.textContent = 0;
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  });
+}
+
+// ═══════════════════ Character Upgrades ═══════════════════
+function buildCharacterUpgrades() {
+  const arr = getUnlock().upgradableDatas;
+  const container = document.getElementById('charUpgradeContainer');
+  container.innerHTML = '';
+
+  CHAR_ORDER.forEach(charKey => {
+    const charUpgrades = arr.map((item, i) => ({item, i})).filter(x => x.item.unlockableID.startsWith(charKey + '_'));
+    if (charUpgrades.length === 0) return;
+
+    const cardWrap = document.createElement('div');
+    cardWrap.className = 'card';
+
+    const charName = CHAR_DISPLAY[charKey] || charKey;
+    cardWrap.innerHTML = `
+      <div class="card-header">${charName}</div>
+      <div class="card-body"><div style="display:flex;flex-direction:column;gap:6px" id="cu-grid-${charKey}"></div></div>`;
+    container.appendChild(cardWrap);
+
+    const grid = cardWrap.querySelector(`#cu-grid-${charKey}`);
+    charUpgrades.forEach(({item, i}) => {
+      const name = getUnlockableName(item.unlockableID, CHAR_UPGRADE_NAMES);
+      const row = document.createElement('div');
+      row.className = 'upgrade-row';
+      row.innerHTML = `
+        <span class="up-id">${name}</span>
+        <div class="level-ctrl">
+          <button onclick="changeLevel(${i},-1)">−</button>
+          <span class="level-val" id="lvl-${i}">${item.currentLevel}</span>
+          <button onclick="changeLevel(${i},1)">+</button>
+          ${overrideMax ? `<button onclick="changeLevel(${i},-10)" style="font-size:10px;padding:2px 6px;color:var(--danger)">-10</button><button onclick="changeLevel(${i},10)" style="font-size:10px;padding:2px 6px;color:var(--accent3)">+10</button>` : ''}
+        </div>`;
+      grid.appendChild(row);
+    });
+  });
+}
+
+function maxAllCharUpgrades() {
+  const arr = getUnlock().upgradableDatas;
+  arr.forEach((item, i) => {
+    if (GENERAL_UPGRADE_IDS.includes(item.unlockableID)) return;
+    const maxLvl = overrideMax ? 999 : (CHAR_UPGRADE_MAX[item.unlockableID] ?? 10);
+    item.currentLevel = maxLvl; item.acquired = true;
+    const el = document.getElementById('lvl-'+i);
+    if (el) {
+      el.textContent = maxLvl;
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  });
+  buildGeneralUpgrades();
+}
+function clearAllCharUpgrades() {
+  const arr = getUnlock().upgradableDatas;
+  arr.forEach((item, i) => {
+    if (GENERAL_UPGRADE_IDS.includes(item.unlockableID)) return;
+    item.currentLevel = 0; item.acquired = false;
+    const el = document.getElementById('lvl-'+i);
+    if (el) {
+      el.textContent = 0;
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  });
+  buildGeneralUpgrades();
+}
+
+function maxAllUpgradables() { maxAllGeneralUpgrades(); maxAllCharUpgrades(); }
+
+// ═══════════════════ Quests ═══════════════════
+const KNOWN_QUESTS = [
+  'QUEST_ADDITIONAL_RING_SLOT','QUEST_ADDITIONAL_REROLL','QUEST_ADDITIONAL_SKIP','QUEST_TOGGLER',
+  'QUEST_ARCHETYPE_ARCHER','QUEST_ARCHETYPE_ARTIFICER','QUEST_ARCHETYPE_HEALER',
+  'QUEST_ARCHETYPE_HUNTER','QUEST_ARCHETYPE_MAGE','QUEST_ARCHETYPE_THIEF',
+  'QUEST_LEVELUP_UPG_BONUS_PROJECTILE','QUEST_LEVELUP_UPG_BOW_DAMAGE','QUEST_LEVELUP_UPG_JUMP_HEIGHT',
+  'QUEST_LEVELUP_UPG_KNOCKBACK_CHANCE','QUEST_LEVELUP_UPG_LIFE_STEAL','QUEST_LEVELUP_UPG_MELEE_DAMAGE',
+  'QUEST_LEVELUP_UPG_PROJECTILE_SPEED','QUEST_LEVELUP_UPG_GOLD_COIN','QUEST_LEVELUP_UPG_SPELLCASTING_SPEED',
+  'QUEST_LEVELUP_UPG_EXPLOSION_SPEED','QUEST_LEVELUP_UPG_BONUS_MAX_HEAL_ON_KILL',
+  'QUEST_LEVELUP_UPG_DODGE_CHANCE','QUEST_LEVELUP_UPG_COMPANION_DAMAGE','QUEST_LEVELUP_UPG_DAMAGE_REFLECT',
+  'QUEST_META_CURRENCY_BLOCK_50_ATTACK','QUEST_META_CURRENCY_FIRE_500_PROJECTILES',
+  'QUEST_META_CURRENCY_COLLECT_1_LORE','QUEST_META_CURRENCY_COLLECT_6_LORE',
+  'QUEST_META_CURRENCY_COLLECT_850_META_CURRENCY','QUEST_META_CURRENCY_COLLECT_2500_META_CURRENCY',
+  'QUEST_META_CURRENCY_CRAFT_100_QUIVERS','QUEST_META_CURRENCY_DIE_10','QUEST_META_CURRENCY_DIE_30',
+  'QUEST_META_CURRENCY_DIE_100','QUEST_META_CURRENCY_RECEIVE_1000_DAMAGE',
+  'QUEST_META_CURRENCY_500_WOOD_FORGE','QUEST_META_CURRENCY_500_STONE_FORGE',
+  'QUEST_META_CURRENCY_500_IRON_FORGE','QUEST_META_CURRENCY_500_COPPER_FORGE',
+  'QUEST_META_CURRENCY_DESTROY_15000_PROPS','QUEST_META_CURRENCY_WAVE_3_MAP_001',
+  'QUEST_META_CURRENCY_WAVE_5_MAP_002','QUEST_META_CURRENCY_WAVE_7_MAP_001',
+  'QUEST_META_CURRENCY_DIG_100_BLOCK','QUEST_META_CURRENCY_DIG_2000_BLOCK','QUEST_META_CURRENCY_DIG_10000_BLOCK',
+  'QUEST_META_CURRENCY_MISSION_RESCUE_1_PET','QUEST_META_CURRENCY_MISSION_RESCUE_6_PET',
+  'QUEST_META_CURRENCY_HEADSHOT_GLOBAL_100','QUEST_META_CURRENCY_HEADSHOT_GLOBAL_250',
+  'QUEST_META_CURRENCY_KILL_LICH_BOSS','QUEST_META_CURRENCY_KILL_30_ENEMIES',
+  'QUEST_META_CURRENCY_KILL_100_ENEMIES','QUEST_META_CURRENCY_KILL_100_ENEMY_RANGED',
+  'QUEST_META_CURRENCY_KILL_ENEMIES','QUEST_META_CURRENCY_KILL_MINION','QUEST_META_CURRENCY_KILL_WARRIOR',
+  'QUEST_META_CURRENCY_OPEN_CHEST','QUEST_META_CURRENCY_UPGRADE_DIG_STRENGHT_LVL5',
+  'QUEST_META_CURRENCY_UPGRADE_JUMP_HEIGHT_LVL7','QUEST_META_CURRENCY_UPGRADE_PLAYER_ATTACK_LVL5',
+  'QUEST_META_CURRENCY_UPGRADE_PLAYER_ATTACK_LVL7',
+  'QUEST_PICKUP_UPG_MELEE_BURN_CHANCE','QUEST_PICKUP_UPG_MELEE_FROZEN_CHANCE','QUEST_PICKUP_UPG_MELEE_POISON_CHANCE',
+  'QUEST_PICKUP_UPG_RANGED_BURN_CHANCE','QUEST_PICKUP_UPG_RANGED_FROZEN_CHANCE','QUEST_PICKUP_UPG_RANGED_POISON_CHANCE',
+  'QUEST_UNLOCK_MAP_001_HARD','QUEST_UNLOCK_MAP_001_NORMAL','QUEST_UNLOCK_MAP_002_EASY',
+  'QUEST_UNLOCK_MAP_002_HARD','QUEST_UNLOCK_MAP_002_NORMAL'
+];
+
+function getQuestDatas() {
+  return getVal().questProgressData.questDatas;
+}
+
+function buildQuests() {
+  const grid = document.getElementById('questGrid');
+  grid.innerHTML = '';
+  getQuestDatas().forEach((q, i) => renderQuestRow(q, i));
+
+  // Build known-quest quick buttons
+  const btnContainer = document.getElementById('knownQuestBtns');
+  btnContainer.innerHTML = '';
+  KNOWN_QUESTS.forEach(id => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-sm btn-secondary';
+    btn.style.fontFamily = 'var(--mono)';
+    btn.style.fontSize = '10px';
+    btn.textContent = id;
+    btn.onclick = () => addQuestById(id);
+    btnContainer.appendChild(btn);
+  });
+}
+
+function renderQuestRow(q, i) {
+  const grid = document.getElementById('questGrid');
+  const row = document.createElement('div');
+  row.className = 'quest-row';
+  row.id = 'quest-row-' + i;
+  row.innerHTML = `
+    <span class="quest-label">Quest ID</span>
+    <input class="quest-id-input" type="text" value="${q.questID || ''}"
+      placeholder="QUEST_ID_HERE"
+      oninput="getQuestDatas()[${i}].questID = this.value">
+    <span class="quest-label">Completed</span>
+    <button class="toggle-btn ${q.isCompleted?'active-toggle':''}"
+      id="q-c-${i}" onclick="toggleQuestFlag(${i},'isCompleted')">${q.isCompleted?'Yes':'No'}</button>
+    <span class="quest-label">Claimed</span>
+    <button class="toggle-btn ${q.isClaimed?'active-toggle':''}"
+      id="q-cl-${i}" onclick="toggleQuestFlag(${i},'isClaimed')">${q.isClaimed?'Yes':'No'}</button>
+    <button class="btn-sm btn-danger" onclick="removeQuestRow(${i})">✕</button>`;
+  grid.appendChild(row);
+}
+
+function toggleQuestFlag(i, flag) {
+  const q = getQuestDatas()[i];
+  q[flag] = !q[flag];
+  const prefix = flag === 'isCompleted' ? 'q-c' : 'q-cl';
+  const btn = document.getElementById(`${prefix}-${i}`);
+  if (btn) {
+    btn.classList.toggle('active-toggle', q[flag]);
+    btn.textContent = q[flag] ? 'Yes' : 'No';
+  }
+}
+
+function addQuestRow() {
+  const quests = getQuestDatas();
+  quests.push({ questID: '', isCompleted: false, isClaimed: false });
+  const i = quests.length - 1;
+  renderQuestRow(quests[i], i);
+}
+
+function addQuestById(id) {
+  const quests = getQuestDatas();
+  const existing = quests.find(q => q.questID === id);
+  if (existing) {
+    existing.isCompleted = true;
+    existing.isClaimed = true;
+  } else {
+    quests.push({ questID: id, isCompleted: true, isClaimed: true });
+  }
+  // Sync the achievement in both files
+  const ach = getAchData();
+  if (!ach.achievementProgress.hasOwnProperty(id)) {
+    ach.achievementProgress[id] = 0;
+  }
+  ach.achievementProgress[id] = 999;
+  const set = new Set(ach.unlockedAchievements);
+  set.add(id);
+  ach.unlockedAchievements = Array.from(set);
+
+  // Also set in progression's achievementData
+  const progAch = getProgAchData();
+  if (!progAch.achievementProgress.hasOwnProperty(id)) {
+    progAch.achievementProgress[id] = 0;
+  }
+  progAch.achievementProgress[id] = 999;
+  const set2 = new Set(progAch.unlockedAchievements);
+  set2.add(id);
+  progAch.unlockedAchievements = Array.from(set2);
+
+  buildQuests();
+  buildAchievements();
+  syncAchBoth();
+  showToast('Added & synced: ' + id);
+}
+
+function removeQuestRow(i) {
+  getQuestDatas().splice(i, 1);
+  buildQuests(); // rebuild to fix indices
+}
+
+function unlockAllQuests() {
+  const quests = getQuestDatas();
+  KNOWN_QUESTS.forEach(id => {
+    const existing = quests.find(q => q.questID === id);
+    if (existing) {
+      existing.isCompleted = true;
+      existing.isClaimed = true;
+    } else {
+      quests.push({ questID: id, isCompleted: true, isClaimed: true });
+    }
+  });
+  // Sync achievements too
+  const ach  = getAchData();
+  const prog = ach.achievementProgress;
+  KNOWN_QUESTS.forEach(id => {
+    if (prog.hasOwnProperty(id)) {
+      prog[id] = 999;
+    } else {
+      prog[id] = 999;
+    }
+  });
+  ach.unlockedAchievements = Object.keys(prog);
+
+  buildQuests();
+  buildAchievements();
+  syncAchBoth();
+  showToast('All known quests + achievements unlocked!');
+}
+
+function clearAllQuests() {
+  getVal().questProgressData.questDatas = [];
+  buildQuests();
+  showToast('Quests cleared');
+}
+
+// ═══════════════════ Synced Unlock / Clear ═══════════════════
+function unlockAllSynced() {
+  // Quests
+  const quests = getQuestDatas();
+  KNOWN_QUESTS.forEach(id => {
+    const existing = quests.find(q => q.questID === id);
+    if (existing) {
+      existing.isCompleted = true;
+      existing.isClaimed = true;
+    } else {
+      quests.push({ questID: id, isCompleted: true, isClaimed: true });
+    }
+  });
+  // Achievements
+  const ach  = getAchData();
+  const prog = ach.achievementProgress;
+  Object.keys(prog).forEach(k => prog[k] = 999);
+  ach.unlockedAchievements = Object.keys(prog);
+
+  buildQuests();
+  buildAchievements();
+  syncAchBoth();
+  showToast('All quests + achievements unlocked & synced!');
+}
+
+function clearAllSynced() {
+  // Quests
+  getVal().questProgressData.questDatas = [];
+  // Achievements
+  const ach = getAchData();
+  Object.keys(ach.achievementProgress).forEach(k => ach.achievementProgress[k] = 0);
+  ach.unlockedAchievements = [];
+
+  buildQuests();
+  buildAchievements();
+  syncAchBoth();
+  showToast('All quests + achievements cleared');
+}
+
+// ═══════════════════ Achievements ═══════════════════
+function buildAchievements() {
+  const ach  = getAchData();
+  const prog = ach.achievementProgress;
+  const unlocked = new Set(ach.unlockedAchievements);
+  const grid = document.getElementById('achGrid');
+  grid.innerHTML = '';
+
+  Object.keys(prog).forEach(key => {
+    const row = document.createElement('div');
+    row.className = 'ach-row';
+    const isUnlocked = unlocked.has(key);
+    row.innerHTML = `
+      <span class="ach-id">${key}</span>
+      <input type="number" min="0" value="${prog[key]||0}" oninput="prog['${key}']=parseInt(this.value)||0;syncAchBoth()">
+      <button class="ach-unlocked-badge ${isUnlocked?'active':''}"
+        id="ach-btn-${key.replace(/[^a-zA-Z0-9]/g,'_')}"
+        onclick="toggleAchUnlock('${key}')">✓</button>`;
+    grid.appendChild(row);
+  });
+  refreshUnlockedList();
+}
+
+function toggleAchUnlock(key) {
+  const ach = getAchData();
+  const set = new Set(ach.unlockedAchievements);
+  const unlocking = !set.has(key);
+  if (unlocking) { set.add(key); } else { set.delete(key); }
+  ach.unlockedAchievements = Array.from(set);
+
+  // Sync the corresponding quest entry
+  const quests = getQuestDatas();
+  const existing = quests.find(q => q.questID === key);
+  if (unlocking) {
+    if (existing) {
+      existing.isCompleted = true;
+      existing.isClaimed = true;
+    } else {
+      quests.push({ questID: key, isCompleted: true, isClaimed: true });
+    }
+  } else {
+    if (existing) {
+      existing.isCompleted = false;
+      existing.isClaimed = false;
+    }
+  }
+
+  const safeKey = key.replace(/[^a-zA-Z0-9]/g,'_');
+  const btn = document.getElementById('ach-btn-'+safeKey);
+  if (btn) btn.classList.toggle('active', unlocking);
+  refreshUnlockedList();
+  buildQuests();
+  syncAchBoth();
+}
+
+function refreshUnlockedList() {
+  const ach = getAchData();
+  const list = document.getElementById('unlockedAchList');
+  list.innerHTML = '';
+  if (!ach.unlockedAchievements.length) {
+    list.innerHTML = '<span style="color:var(--text-dim);font-size:12px;font-family:var(--mono)">None unlocked yet.</span>';
+    return;
+  }
+  ach.unlockedAchievements.forEach(key => {
+    const tag = document.createElement('span');
+    tag.style.cssText = 'background:var(--success);color:#0d0f12;font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:2px;font-weight:700;';
+    tag.textContent = key;
+    list.appendChild(tag);
+  });
+}
+
+function completeAllAchievements() {
+  const ach  = getAchData();
+  const prog = ach.achievementProgress;
+  Object.keys(prog).forEach(k => prog[k] = 999);
+  ach.unlockedAchievements = Object.keys(prog);
+  buildAchievements();
+  syncAchBoth();
+  showToast('All achievements completed!');
+}
+
+function resetAllAchievements() {
+  const ach = getAchData();
+  Object.keys(ach.achievementProgress).forEach(k => ach.achievementProgress[k] = 0);
+  ach.unlockedAchievements = [];
+  buildAchievements();
+  syncAchBoth();
+  showToast('Achievements reset');
+}
+
+// ═══════════════════ JSON ═══════════════════
+function refreshJson() {
+  document.getElementById('jsonArea').value = toES3Text(save);
+}
+function refreshJsonRecord() {
+  document.getElementById('jsonAreaRecord').value = toES3Text(record);
+}
+function importFromJson(which) {
+  try {
+    if (which === 'progression') {
+      save = JSON.parse(document.getElementById('jsonArea').value);
+      populateAll();
+    } else {
+      record = JSON.parse(document.getElementById('jsonAreaRecord').value);
+      buildAchievements();
+      syncAchBoth();
+    }
+  } catch(e) {}
+}
+function copyJson(which) {
+  const txt = which === 'progression'
+    ? JSON.stringify(save, null, '\t')
+    : JSON.stringify(record, null, '\t');
+  navigator.clipboard.writeText(txt);
+  showToast('Copied!');
+}
+
+// ═══════════════════ ES3 Text Format ═══════════════════
+// The game uses ES3's own text format, not standard JSON:
+//   1. Spaces around colons: "key" : value
+//   2. Unquoted numeric keys: {76561199160324189:{
+function toES3Text(obj) {
+  let s = JSON.stringify(obj, null, '\t');
+  s = s.replace(/"(\d+)":/g, '$1:');
+  s = s.replace(/": /g, '" : ');
+  return s;
+}
+
+// ═══════════════════ ES3 Encryption ═══════════════════
+const ES3_PASSWORD = 'phNY3Rh@*i8Dhe6pEzXDWJdcKy!7!Z';
+
+async function es3Encrypt(text) {
+  const enc = new TextEncoder();
+  const gzipped = pako.gzip(enc.encode(text));
+
+  const passwordKey = await crypto.subtle.importKey(
+    'raw', enc.encode(ES3_PASSWORD), 'PBKDF2', false, ['deriveKey']
+  );
+
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+
+  const aesKey = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: iv, iterations: 100, hash: 'SHA-1' },
+    passwordKey,
+    { name: 'AES-CBC', length: 128 },
+    false,
+    ['encrypt']
+  );
+
+  const encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-CBC', iv: iv },
+    aesKey,
+    gzipped
+  );
+
+  const result = new Uint8Array(iv.length + encrypted.byteLength);
+  result.set(iv, 0);
+  result.set(new Uint8Array(encrypted), iv.length);
+  return result;
+}
+
+// ═══════════════════ Export ZIP ═══════════════════
+async function exportSave() {
+  syncData();
+  const progStr   = toES3Text(save);
+  const recordStr = toES3Text(record);
+
+  showToast('Encrypting...');
+  const encProg   = await es3Encrypt(progStr);
+  const encRecord = await es3Encrypt(recordStr);
+
+  const zip = new JSZip();
+  zip.file('progression.es3',     encProg);
+  zip.file('progression.es3.bac', encProg);
+  zip.file('record.es3',          encRecord);
+  zip.file('record.es3.bac',      encRecord);
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'stonewarden_save.zip';
+  a.click();
+  showToast('ZIP downloaded (encrypted)!');
+}
+
+// ═══════════════════ Toast ═══════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✔ ' + msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ═══════════════════ Populate All ═══════════════════
+function populateAll() {
+  const v = getVal();
+  document.getElementById('metaCurrency').value     = v.metaCurrency || 0;
+  const mapEl = document.getElementById('currentMapID');
+  if (mapEl && [...mapEl.options].some(o => o.value === (v.hostRunData?.currentMapID||''))) {
+    mapEl.value = v.hostRunData?.currentMapID || '';
+  }
+  const diffEl = document.getElementById('currentDifficulty');
+  if (diffEl) diffEl.value = v.hostRunData?.currentDifficulty || 0;
+  document.getElementById('versionDisplay').textContent = 'v' + (v.gameVersion||'?');
+  const sv = document.getElementById('secretGameVersion');
+  if (sv) sv.value = v.gameVersion || '';
+  buildUnlockGrid('levelupGrid',    'unlockedLevelupUpgradeIDs', RING_NAMES);
+  buildUnlockGrid('pickupGrid',     'unlockedPickupUpgradeIDs', TOME_NAMES);
+  buildUnlockGrid('archetypesGrid', 'unlockedArchetypeIDs', CHARACTER_NAMES);
+  buildUnlockGrid('generalIdsGrid', 'unlockedGeneralIDs', GENERAL_UNLOCK_NAMES);
+  buildUnlockGrid('mapsGrid',       'unlockedMapIDs', MAP_UNLOCK_NAMES);
+  syncAchBoth();
+}
+
+// ═══════════════════ Defaults ═══════════════════
+function defaultSave() {
+  return {"SaveContainer":{"__type":"SaveManager+SaveContainer,Assembly-CSharp","value":{"gameVersion":"0.1.5","metaCurrency":0,"hostRunData":{"currentMapID":"MAP_001","currentDifficulty":0},"playersData":{[PLAYER_ID]:{"playersInventoryData":[{"itemID":"PickaxeTool","count":1,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":"HORN","count":1,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":"SWORD_TOOL","count":1,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":"BOW_TOOL","count":1,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":null,"count":0,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":null,"count":0,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":null,"count":0,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0},{"itemID":null,"count":0,"fill":0,"slotParameters":{"forcedItemID":null},"dirty":0}],"upgradesData":{}}},"achievementData":{"achievementProgress":{},"unlockedAchievements":[]},"onboardingData":{"currentOnboardingStep":0,"completedSteps":[],"ChecklistProgress":{}},"metaData":{"TotalEnemiesKilled":{},"TotalEnemiesKilledWithCharacter":{},"TotalEnemiesKilledWithWeapon":{},"TotalItemsUsed":{},"TotalItemCrafted":{},"TotalItemRecycled":{},"TotalUpgradesReached":{},"TotalMapCompleted":{},"TotalStatusEffectsInflicted":{},"TotalWaveClearedOnMap":{},"TotalResourcesToForge":{},"chestOpened":0,"headshotCount":0,"blockDigCount":0,"blockAttacks":0,"critCount":0,"deathCount":0,"maxHp":0,"damageReceived":0,"projectilesFired":0,"propsDestroyed":0,"totalMetaCurrency":0},"unlockableProgressData":{"unlockedLevelupUpgradeIDs":[{"unlockableID":"RANGED_DAMAGE","purchasable":false,"acquired":false},{"unlockableID":"DIFFICULTY_UPGRADE","purchasable":false,"acquired":false},{"unlockableID":"PLAYER_JUMP_HEIGHT","purchasable":false,"acquired":false},{"unlockableID":"PLAYER_KNOCKBACK_CHANCE","purchasable":false,"acquired":false},{"unlockableID":"PLAYER_LIFE_STEAL","purchasable":false,"acquired":false},{"unlockableID":"META_CURRENCY","purchasable":false,"acquired":false},{"unlockableID":"PROJECTILE_SPEED","purchasable":false,"acquired":false},{"unlockableID":"MELEE_DAMAGE","purchasable":false,"acquired":false},{"unlockableID":"BOUNCING_PROJECTILE","purchasable":false,"acquired":false},{"unlockableID":"PLAYER_MAGIC_SPEED","purchasable":false,"acquired":false},{"unlockableID":"PLAYER_DODGE","purchasable":false,"acquired":false},{"unlockableID":"COMPANION_DAMAGE","purchasable":false,"acquired":false},{"unlockableID":"EXPLOSION_SPEED","purchasable":false,"acquired":false},{"unlockableID":"DAMAGE_REFLECT","purchasable":false,"acquired":false},{"unlockableID":"BONUS_MAX_HP_PER_KILL","purchasable":false,"acquired":false}],"unlockedPickupUpgradeIDs":[{"unlockableID":"MELEE_FROZEN_CHANCE","purchasable":false,"acquired":false},{"unlockableID":"MELEE_BURN_CHANCE","purchasable":false,"acquired":false},{"unlockableID":"MELEE_POISON_CHANCE","purchasable":false,"acquired":false},{"unlockableID":"PROJECTILE_BONUS","purchasable":false,"acquired":false},{"unlockableID":"RANGED_BURN_CHANCE","purchasable":false,"acquired":false},{"unlockableID":"RANGED_FROZEN_CHANCE","purchasable":false,"acquired":false},{"unlockableID":"RANGED_POISON_CHANCE","purchasable":false,"acquired":false}],"unlockedArchetypeIDs":[{"unlockableID":"ARCHER","purchasable":false,"acquired":false},{"unlockableID":"ROGUE","purchasable":false,"acquired":false},{"unlockableID":"BOMBERMAN","purchasable":false,"acquired":false},{"unlockableID":"HUNTER","purchasable":false,"acquired":false},{"unlockableID":"MAGE","purchasable":false,"acquired":false},{"unlockableID":"HEALER","purchasable":false,"acquired":false}],"unlockedGeneralIDs":[{"unlockableID":"ADDITIONAL_SLOT","purchasable":false,"acquired":false},{"unlockableID":"ADDITIONAL_REROLL","purchasable":false,"acquired":false},{"unlockableID":"ADDITIONAL_SKIP","purchasable":false,"acquired":false},{"unlockableID":"ADDITIONAL_META_CURRENCY_RATE","purchasable":false,"acquired":false},{"unlockableID":"ENABLE_TOGGLER","purchasable":false,"acquired":false}],"unlockedMapIDs":[{"unlockableID":"MAP_002","purchasable":false,"acquired":false},{"unlockableID":"MAP_001_NORMAL","purchasable":false,"acquired":false},{"unlockableID":"MAP_001_HARD","purchasable":false,"acquired":false}],"upgradableDatas":[{"currentLevel":0,"unlockableID":"ADDITIONAL_SLOT","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ADDITIONAL_REROLL","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ADDITIONAL_SKIP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ADDITIONAL_META_CURRENCY_RATE","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ENABLE_TOGGLER","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"MINER_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"MINER_STAMINA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"MINER_HEAVY_DIG_MULTIPLIER","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"WARRIOR_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"WARRIOR_STAMINA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"WARRIOR_KNOCKBACK_CHANCE","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ARCHER_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ARCHER_STAMINA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ARCHER_BOW_ATTACK_SPEED","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ROGUE_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ROGUE_STAMINA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"ROGUE_CRIT_CHANCE","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"BOMBERMAN_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"BOMBERMAN_STAMINA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"BOMBERMAN_STACK_SIZE","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"HUNTER_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"HUNTER_STAMINA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"HUNTER_COMPANION_ATTACK","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"MAGE_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"MAGE_MANA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"MAGE_MANA_REGEN","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"HEALER_HP","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"HEALER_MANA","purchasable":false,"acquired":false},{"currentLevel":0,"unlockableID":"HEALER_HEALING","purchasable":false,"acquired":false}]},"questProgressData":{"questDatas":[]},"shopData":{"blacklistedLevelupUpgradeIDs":[],"blacklistedPickupUpgradeIDs":[]},"petSaveData":{"petIds":[]},"loreLogSaveData":{"loreLogIds":[]},"mercenaryData":{"recruitedMercenaries":{}}}}};
+}
+
+function defaultRecord() {
+  return {"AchievementData":{"__type":"AchievementData,Assembly-CSharp","value":{"achievementProgress":{"QUEST_ADDITIONAL_RING_SLOT":0,"QUEST_ADDITIONAL_REROLL":0,"QUEST_ADDITIONAL_SKIP":0,"QUEST_TOGGLER":0,"QUEST_ARCHETYPE_ARCHER":0,"QUEST_ARCHETYPE_ARTIFICER":0,"QUEST_ARCHETYPE_HEALER":0,"QUEST_ARCHETYPE_HUNTER":0,"QUEST_ARCHETYPE_MAGE":0,"QUEST_ARCHETYPE_THIEF":0,"QUEST_LEVELUP_UPG_BONUS_PROJECTILE":0,"QUEST_LEVELUP_UPG_BOW_DAMAGE":0,"QUEST_LEVELUP_UPG_JUMP_HEIGHT":0,"QUEST_LEVELUP_UPG_KNOCKBACK_CHANCE":0,"QUEST_LEVELUP_UPG_LIFE_STEAL":0,"QUEST_LEVELUP_UPG_MELEE_DAMAGE":0,"QUEST_LEVELUP_UPG_PROJECTILE_SPEED":0,"QUEST_LEVELUP_UPG_GOLD_COIN":0,"QUEST_LEVELUP_UPG_SPELLCASTING_SPEED":0,"QUEST_LEVELUP_UPG_EXPLOSION_SPEED":0,"QUEST_LEVELUP_UPG_BONUS_MAX_HEAL_ON_KILL":0,"QUEST_LEVELUP_UPG_DODGE_CHANCE":0,"QUEST_LEVELUP_UPG_COMPANION_DAMAGE":0,"QUEST_LEVELUP_UPG_DAMAGE_REFLECT":0,"QUEST_META_CURRENCY_BLOCK_50_ATTACK":0,"QUEST_META_CURRENCY_FIRE_500_PROJECTILES":0,"QUEST_META_CURRENCY_COLLECT_1_LORE":0,"QUEST_META_CURRENCY_COLLECT_6_LORE":0,"QUEST_META_CURRENCY_COLLECT_850_META_CURRENCY":0,"QUEST_META_CURRENCY_COLLECT_2500_META_CURRENCY":0,"QUEST_META_CURRENCY_CRAFT_100_QUIVERS":0,"QUEST_META_CURRENCY_DIE_10":0,"QUEST_META_CURRENCY_DIE_30":0,"QUEST_META_CURRENCY_DIE_100":0,"QUEST_META_CURRENCY_RECEIVE_1000_DAMAGE":0,"QUEST_META_CURRENCY_500_WOOD_FORGE":0,"QUEST_META_CURRENCY_500_STONE_FORGE":0,"QUEST_META_CURRENCY_500_IRON_FORGE":0,"QUEST_META_CURRENCY_500_COPPER_FORGE":0,"QUEST_META_CURRENCY_DESTROY_15000_PROPS":0,"QUEST_META_CURRENCY_WAVE_3_MAP_001":0,"QUEST_META_CURRENCY_WAVE_5_MAP_002":0,"QUEST_META_CURRENCY_WAVE_7_MAP_001":0,"QUEST_META_CURRENCY_DIG_100_BLOCK":0,"QUEST_META_CURRENCY_DIG_2000_BLOCK":0,"QUEST_META_CURRENCY_DIG_10000_BLOCK":0,"QUEST_META_CURRENCY_MISSION_RESCUE_1_PET":0,"QUEST_META_CURRENCY_MISSION_RESCUE_6_PET":0,"QUEST_META_CURRENCY_HEADSHOT_GLOBAL_100":0,"QUEST_META_CURRENCY_HEADSHOT_GLOBAL_250":0,"QUEST_META_CURRENCY_KILL_LICH_BOSS":0,"QUEST_META_CURRENCY_KILL_30_ENEMIES":0,"QUEST_META_CURRENCY_KILL_100_ENEMIES":0,"QUEST_META_CURRENCY_KILL_100_ENEMY_RANGED":0,"QUEST_META_CURRENCY_KILL_ENEMIES":0,"QUEST_META_CURRENCY_KILL_MINION":0,"QUEST_META_CURRENCY_KILL_WARRIOR":0,"QUEST_META_CURRENCY_OPEN_CHEST":0,"QUEST_META_CURRENCY_UPGRADE_DIG_STRENGHT_LVL5":0,"QUEST_META_CURRENCY_UPGRADE_JUMP_HEIGHT_LVL7":0,"QUEST_META_CURRENCY_UPGRADE_PLAYER_ATTACK_LVL5":0,"QUEST_META_CURRENCY_UPGRADE_PLAYER_ATTACK_LVL7":0,"QUEST_PICKUP_UPG_MELEE_BURN_CHANCE":0,"QUEST_PICKUP_UPG_MELEE_FROZEN_CHANCE":0,"QUEST_PICKUP_UPG_MELEE_POISON_CHANCE":0,"QUEST_PICKUP_UPG_RANGED_BURN_CHANCE":0,"QUEST_PICKUP_UPG_RANGED_FROZEN_CHANCE":0,"QUEST_PICKUP_UPG_RANGED_POISON_CHANCE":0,"QUEST_UNLOCK_MAP_001_HARD":0,"QUEST_UNLOCK_MAP_001_NORMAL":0,"QUEST_UNLOCK_MAP_002_EASY":0,"QUEST_UNLOCK_MAP_002_HARD":0,"QUEST_UNLOCK_MAP_002_NORMAL":0},"unlockedAchievements":[]}}};
+}
+
+// ═══════════════════ Export Modal ═══════════════════
+function showExportModal() {
+  const modal = document.getElementById('exportModal');
+  modal.style.display = 'flex';
+}
+function hideExportModal() {
+  document.getElementById('exportModal').style.display = 'none';
+}
+// Close modal when clicking the backdrop
+document.addEventListener('click', function(e) {
+  const modal = document.getElementById('exportModal');
+  if (e.target === modal) hideExportModal();
+});
+async function doExportSave() {
+  hideExportModal();
+  await exportSave();
+}
+
+function loadDefault() {
+  save   = defaultSave();
+  record = defaultRecord();
+  populateAll();
+  showToast('Reset to default');
+}
+</script>
+</body>
+</html>
